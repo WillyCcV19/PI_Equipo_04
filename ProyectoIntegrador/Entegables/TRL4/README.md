@@ -78,7 +78,7 @@ La descripción del firmware proviene de los programas del equipo: `Lower_sender
 
 | Subsistema o enlace | Evidencia disponible | Conclusión permitida | Pendiente |
 |---|---|---|---|
-| Sonda: Arduino Nano y 5 sensores | Figuras 3, 9 y 10 | Adquisición de los 5 parámetros en valores crudos | Calibración de pH, OD, turbidez y conductividad |
+| Sonda: Arduino Nano y 5 sensores | Figuras 3, 9 y 10; Tablas 3–6 | Adquisición de los 5 parámetros; curvas de calibración obtenidas en banco | Aplicar las curvas en el firmware del prototipo |
 | Enlace UART sonda → boya | Figuras 9 y 10 | Recepción de los 5 valores en la Heltec | Registro de tramas y tasa de errores |
 | Enlace WiFi boya → dashboard | Figura 11 | Lecturas reales visibles en el dashboard | Registro de envíos, pérdidas y latencia |
 | Control del motor desde el dashboard | Figura 12 | Órdenes subir, bajar y detener recibidas por la boya | Posicionamiento verificado en 3 profundidades |
@@ -94,15 +94,15 @@ La descripción del firmware proviene de los programas del equipo: `Lower_sender
 |---|---|---|
 | Arduino Nano en PCB propia | 1, en la sonda | Lee los 5 sensores y envía 5 valores por UART cada 2 s aproximadamente |
 | Heltec V4 (ESP32-S3) con OLED | 1, en la boya | Recibe por UART (GPIO47, 300 baudios), muestra en OLED y envía por WiFi |
-| Sensor de oxígeno disuelto DFRobot Gravity | 1 | Salida en voltios; sin calibrar |
-| Electrodo de pH | 1 | Salida en voltios; sin calibrar |
-| Sensor de turbidez | 1 | Salida en voltios; sin calibrar |
-| Celda de conductividad | 1 | Se reporta como resistencia (Ω); constante de celda sin determinar |
+| Sensor de oxígeno disuelto DFRobot Gravity | 1 | Salida en mV; curva de 2 puntos (0 % y 100 % de saturación), Tabla 4 |
+| Electrodo de pH | 1 | Salida en mV; curva con buffers pH 4, 7 y 10, Tabla 3 |
+| Sensor de turbidez | 1 | Salida en mV; curva de 2 puntos contra turbidímetro, Tabla 5 |
+| Celda de conductividad | 1 | Se reporta como resistencia (Ω); curva contra conductímetro de laboratorio, Tabla 6 |
 | Sensor de temperatura DS18B20 | 1 | Salida digital en °C |
 | Motorreductor con encoder y carrete directo | 1, en tubo de PVC | Sube y baja la sonda; driver con INA (PWM) e INB (dirección) |
 | Baterías 18650 y convertidores MT3608 | 4 celdas en porta-baterías impreso en 3D | Alimentación del montaje |
 | Dashboard web | FastAPI + Postgres en Render | Recepción, visualización, alertas, exportación y control del motor |
-| Osciloscopio portátil y soluciones de prueba | Presentes en el banco | Apoyo a las pruebas de sensores; no se registraron mediciones |
+| Osciloscopio portátil y soluciones de prueba | Presentes en el banco | Apoyo a la calibración de pH y a la revisión de señales |
 
 No se registraron tensión bajo carga, corriente, temperatura ambiente de cada ensayo ni duración completa de las pruebas. La presencia de instrumentos en la mesa no constituye una medición documentada.
 
@@ -147,30 +147,83 @@ No se registraron tensión bajo carga, corriente, temperatura ambiente de cada e
 La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, sin atribuir horas ni número de intentos que no estén registrados.
 
 1. **Montaje físico.** Se conectaron en banco la PCB de la sonda, la placa de la boya, el driver del motor y las baterías (Figuras 1 a 5).
-2. **Prueba de sensores en soluciones.** El electrodo de pH y los demás sensores se sumergieron en soluciones de distintos colores, con un osciloscopio portátil en la mesa (Figuras 7 y 8). No se registraron los voltajes obtenidos en cada solución.
+2. **Calibración de sensores.** El electrodo de pH se midió en soluciones buffer de pH 4, 7 y 10 (Figuras 7 y 8). El sensor de oxígeno disuelto se midió en sulfito de sodio (0 %) y en agua saturada (100 %), y los sensores de turbidez y conductividad se compararon con un turbidímetro y un conductímetro de laboratorio (sección 5.1).
 3. **Enlace UART.** Con un firmware preliminar a 9600 baudios, la Heltec mostró en su OLED los cinco valores recibidos y el mensaje `UART: 9600 OK` (Figura 9). El firmware actual usa 300 baudios y muestra las lecturas con unidades (Figura 10).
 4. **Envío al dashboard.** La Heltec se conectó por WiFi y envió las lecturas por HTTPS al dashboard, que las mostró con la etiqueta `DATOS REALES` (Figura 11).
 5. **Control del motor.** Desde el panel de control manual del dashboard se enviaron órdenes de subir, bajar y detener; la boya las consultó por WiFi y las confirmó (Figura 12).
 6. **Inmersión de la sonda.** La sonda se sumergió en un tanque de agua con su cable de datos (Figura 14).
 7. **Flotación de la boya.** La boya se colocó en un estanque con la sonda colgando bajo el agua (Figura 15).
 
-### 4.1. Pruebas de sensores en soluciones
+### 4.1. Calibración de pH con soluciones buffer
 
-<p align="center"><strong><em>Figura 7. Electrodo de pH en una solución de prueba (roja).</em></strong></p>
+<p align="center"><strong><em>Figura 7. Electrodo de pH en una solución buffer (roja).</em></strong></p>
 
 ![Electrodo de pH sumergido en un vaso con solución roja, con osciloscopio portátil al lado](evidencias/fotos/07_ph_solucion_roja.jpg)
 
-*Nota. Electrodo de pH en una de las soluciones de prueba. No se anotaron el pH nominal de cada solución ni el voltaje medido.*
+*Nota. Ensayo con soluciones buffer y osciloscopio portátil. Los valores de la calibración de pH se reportan en la Tabla 3.*
 
-<p align="center"><strong><em>Figura 8. Electrodo de pH en una segunda solución (amarilla).</em></strong></p>
+<p align="center"><strong><em>Figura 8. Electrodo de pH en una segunda solución buffer (amarilla).</em></strong></p>
 
 ![Electrodo de pH sumergido en un vaso con solución amarilla junto a otras soluciones](evidencias/fotos/08_ph_solucion_amarilla.jpg)
 
-*Nota. Misma prueba con otra solución. Sin los voltajes registrados no se puede armar la curva de calibración.*
+*Nota. Misma prueba con otra solución buffer. Complementa la Figura 7.*
 
 ## 5. Resultados experimentales
 
-### 5.1. Recepción de datos en la boya
+### 5.1. Calibración de sensores en banco
+
+Los cuatro sensores analógicos se calibraron en banco, fuera de la sonda integrada. Cada tabla incluye las lecturas obtenidas y la curva que convierte la lectura del circuito a unidades físicas. Las curvas todavía no están cargadas en el firmware: el prototipo sigue enviando valores crudos al dashboard.
+
+<p align="center"><strong>Tabla 3. Calibración de pH (amplificación ×2,5, ref = 2,5 V; lecturas en mV)</strong></p>
+
+| pH 4 | pH 7 | pH 10 |
+|---|---|---|
+| 184 | 5 | −170 |
+| 185 | 9 | −171 |
+| 189 | 8 | −171 |
+| 182 | 6 | −170 |
+| 187 | 7 | −171 |
+
+**Aproximación:** pH 4: 185 mV; pH 7: 7 mV; pH 10: −171 mV.
+
+**Curva de calibración:** pH = (422 mV − lectura) / 59,33
+
+<p align="center"><strong>Tabla 4. Calibración de oxígeno disuelto (lecturas en mV)</strong></p>
+
+| Solución de sulfito de sodio (0 %) | Agua saturada de oxígeno disuelto (100 %) |
+|---|---|
+| 22 | 1200 |
+| 10 | 1030 |
+| 14 | 1130 |
+| 12 | 1170 |
+
+**Aproximación (tres cifras significativas):** 0 %: 15 mV; 100 %: 1130 mV.
+
+**Curva de calibración:** OD (%) = (lectura − 15) / 11,2
+
+<p align="center"><strong>Tabla 5. Calibración de turbidez</strong></p>
+
+| Lectura del turbidímetro | Lectura del sensor del proyecto |
+|---|---|
+| 122 NTU | 1650 mV |
+| 371 NTU | 1470 mV |
+
+**Curva de calibración:** turbidez (NTU) = (1692 − lectura) / 0,723
+
+<p align="center"><strong>Tabla 6. Calibración de conductividad</strong></p>
+
+| Lectura del dispositivo de laboratorio (µS/cm) | Lectura del sensor implementado (Ω) |
+|---|---|
+| 57 800 | 169 |
+| 57 700 | 176 |
+| 471 | 13 100 |
+| 467 | 13 400 |
+
+**Curva de calibración:** conductividad (µS/cm) = −328,9·R + 100 800
+
+*Nota. Las lecturas de las Figuras 10 y 11 corresponden al firmware actual de la sonda, que todavía no aplica estas curvas.*
+
+### 5.2. Recepción de datos en la boya
 
 <p align="center"><strong><em>Figura 9. Recepción UART con firmware preliminar.</em></strong></p>
 
@@ -184,17 +237,17 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 *Nota. Fotografía del 9/12/2026, con el firmware actual. La temperatura (26.25 °C) es un valor físico; el resto son lecturas crudas. La resistencia negativa no es válida y obliga a revisar el circuito o el firmware de conductividad.*
 
-<p align="center"><strong>Tabla 3. Lecturas transcritas de la OLED con el firmware actual</strong></p>
+<p align="center"><strong>Tabla 7. Lecturas transcritas de la OLED con el firmware actual</strong></p>
 
 | Parámetro | Lectura 1 (Figura 10) | Lectura 2 | Observación |
 |---|---|---|---|
 | Temperatura | 26.25 °C | 24.12 °C | Valor físico del DS18B20 |
-| Oxígeno disuelto | 1.383 V | 1.267 V | Requiere calibración en saturación |
-| pH | −0.344 V | −0.326 V | Requiere buffers pH 4 y 7 |
-| Turbidez | 1.837 V | 1.780 V | Requiere punto de 0 NTU |
+| Oxígeno disuelto | 1.383 V | 1.267 V | Curva en banco (Tabla 4); aún no aplicada en firmware |
+| pH | −0.344 V | −0.326 V | Curva en banco (Tabla 3); aún no aplicada en firmware |
+| Turbidez | 1.837 V | 1.780 V | Curva en banco (Tabla 5); aún no aplicada en firmware |
 | Conductividad | −11 074 Ω | −11 555 Ω | Negativo en ambas: revisar circuito o firmware |
 
-### 5.2. Transmisión y visualización en el dashboard
+### 5.3. Transmisión y visualización en el dashboard
 
 <p align="center"><strong><em>Figura 11. Recepción de datos reales en el dashboard.</em></strong></p>
 
@@ -202,7 +255,7 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 *Nota. Captura del 10/12/2026, 22:38. Última lectura recibida en superficie. Las tarjetas salen en "Crítico" porque los rangos están en unidades físicas y las lecturas todavía son crudas.*
 
-<p align="center"><strong>Tabla 4. Datos transcritos del dashboard (Figura 11)</strong></p>
+<p align="center"><strong>Tabla 8. Datos transcritos del dashboard (Figura 11)</strong></p>
 
 | Parámetro | Superficie | Media agua | Fondo |
 |---|---|---|---|
@@ -214,7 +267,7 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 *Nota. 1,07 MΩ es prácticamente un circuito abierto, coherente con la celda fuera del agua.*
 
-### 5.3. Control remoto del motor
+### 5.4. Control remoto del motor
 
 <p align="center"><strong><em>Figura 12. Control manual del motor desde el dashboard.</em></strong></p>
 
@@ -222,7 +275,7 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 *Nota. Captura del 10/12/2026, 22:39. Las órdenes del 7/12 entre las 15:28 y las 15:29 figuran como "Recibida por la boya". La del 8/12 quedó "Vencida" porque la boya no la consultó en 2 minutos. El rótulo "ESP-NOW / INTERNET" corresponde a la arquitectura anterior.*
 
-<p align="center"><strong>Tabla 5. Órdenes del motor transcritas (Figura 12)</strong></p>
+<p align="center"><strong>Tabla 9. Órdenes del motor transcritas (Figura 12)</strong></p>
 
 | Fecha y hora | Acción | Duración | Estado |
 |---|---|---|---|
@@ -237,7 +290,7 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 *Nota. "Recibida por la boya" confirma que la Heltec obtuvo la orden; no mide cuánto se desplazó la sonda.*
 
-### 5.4. Inmersión de la sonda y flotación de la boya
+### 5.5. Inmersión de la sonda y flotación de la boya
 
 <p align="center"><strong><em>Figura 13. Lugar de la prueba de inmersión.</em></strong></p>
 
@@ -259,9 +312,9 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 ## 6. Limitaciones reales y reproducibilidad
 
-- **Sensores sin calibrar.** Solo la temperatura se reporta en unidades físicas. pH, oxígeno disuelto y turbidez se muestran en voltios y la conductividad como resistencia; no hay curvas de calibración.
-- **Ensayo en soluciones sin registro.** Las Figuras 7 y 8 muestran el electrodo en varias soluciones, pero no se anotaron los valores nominales ni los voltajes medidos.
-- **Conductividad por revisar.** Se registraron valores negativos (−11 074 Ω) y de circuito abierto (1,07 MΩ). Hace falta revisar el circuito o el firmware antes de calibrar.
+- **Curvas sin aplicar en el firmware.** Hay curvas de calibración para pH, oxígeno disuelto, turbidez y conductividad (sección 5.1), pero el prototipo sigue enviando voltios y ohmios. Solo la temperatura llega al dashboard en unidades físicas.
+- **Calibraciones con pocos puntos.** Turbidez y oxígeno disuelto tienen dos puntos; no se verificaron con un punto adicional ni se registró la temperatura de cada ensayo.
+- **Conductividad en el prototipo.** El circuito calibrado responde bien, pero en el prototipo integrado se registraron valores negativos (−11 074 Ω) y de circuito abierto (1,07 MΩ). Hay que revisar el cableado o el firmware de la sonda.
 - **Valores de prueba en la Figura 9.** Las lecturas del firmware preliminar pueden ser valores fijos de prueba; solo acreditan la comunicación.
 - **Hermeticidad sin caracterizar.** Hay inmersión de la sonda (Figura 14), pero sin duración, profundidad ni inspección posterior.
 - **Energía sin caracterizar.** No hay mediciones de corriente, consumo por medición ni autonomía con las baterías 18650.
@@ -272,14 +325,14 @@ La siguiente secuencia reconstruye lo observado y lo reportado por el equipo, si
 
 Los criterios de esta tabla son propuestas para una campaña futura, no resultados obtenidos. Los umbrales deben definirse con el equipo y los docentes antes del ensayo.
 
-<p align="center"><strong>Tabla 6. Campaña necesaria para ampliar la validación</strong></p>
+<p align="center"><strong>Tabla 10. Campaña necesaria para ampliar la validación</strong></p>
 
 | Prioridad | Prueba propuesta | Registro requerido | Criterio de cierre propuesto |
 |---|---|---|---|
-| 1 | Calibrar pH | Voltaje en buffers pH 4 y 7, temperatura | Ecuación pH = a·V + b y error en un tercer buffer |
-| 2 | Revisar y calibrar conductividad | Resistencia en solución de 1413 µS/cm | Lecturas positivas y constante de celda K determinada |
-| 3 | Calibrar oxígeno disuelto | Voltaje en agua saturada de aire y temperatura | Conversión a mg/L con tabla de saturación |
-| 4 | Calibrar turbidez | Voltaje en agua destilada y, si es posible, un estándar | Punto de 0 NTU y curva ajustada |
+| 1 | Cargar las curvas en el firmware | Lecturas convertidas en el dashboard | pH, OD, NTU y µS/cm visibles en unidades físicas |
+| 2 | Corregir conductividad en el prototipo | Resistencia en solución de 1413 µS/cm | Lecturas positivas y error ≤ 10 % con la curva de la Tabla 6 |
+| 3 | Verificar las curvas | Un punto adicional por sensor (p. ej., buffer pH 9 o agua con otra turbidez) | Error del punto adicional reportado |
+| 4 | Oxígeno disuelto en mg/L | Temperatura del agua junto con la lectura | Conversión con tabla de solubilidad |
 | 5 | Hermeticidad de la sonda | Profundidad, duración e inspección posterior | Ausencia de filtraciones documentada |
 | 6 | Energía | Corriente en reposo, medición, envío y motor | Energía por medición y autonomía estimada |
 | 7 | Enlace WiFi | Envíos realizados, recibidos y tiempos | Tasa de entrega y latencia reportadas |
@@ -290,20 +343,21 @@ Los criterios de esta tabla son propuestas para una campaña futura, no resultad
 1. Se integraron en un solo prototipo la sonda con cinco sensores, la boya con Heltec V4, la transmisión WiFi, el dashboard web y el motor de izado.
 2. La cadena sonda → boya → dashboard funciona: la Heltec recibe los cinco valores por UART y el dashboard muestra lecturas reales de superficie.
 3. El dashboard envía órdenes de subir, bajar y detener que la boya recibe y confirma; además detecta y marca como vencidas las órdenes no atendidas.
-4. Solo la temperatura está en unidades físicas. pH, oxígeno disuelto, turbidez y conductividad requieren calibración, y la conductividad necesita revisión previa.
-5. Esta entrega respalda integración preliminar en laboratorio orientada a TRL 4. La calibración, la hermeticidad y la prueba en un estanque de trucha necesitan nuevos registros antes de afirmar la madurez del sistema completo.
+4. pH, oxígeno disuelto, turbidez y conductividad tienen curvas de calibración en banco. Falta aplicarlas en el firmware y corregir la medición de conductividad dentro del prototipo; hoy solo la temperatura llega en unidades físicas.
+5. Esta entrega respalda integración preliminar en laboratorio orientada a TRL 4. La aplicación de las curvas, la hermeticidad y la prueba en un estanque de trucha necesitan nuevos registros antes de afirmar la madurez del sistema completo.
 
 ## 9. Trazabilidad y fuentes del proyecto
 
-<p align="center"><strong>Tabla 7. Relación entre fuentes y resultados de esta entrega</strong></p>
+<p align="center"><strong>Tabla 11. Relación entre fuentes y resultados de esta entrega</strong></p>
 
 | Fuente | Aporte | Relación con TRL 4 |
 |---|---|---|
 | `Lower_sender.ino` | Lectura de los 5 sensores y envío por UART a 300 baudios | Firmware de la sonda |
 | `Heltec_Boya.ino` | Recepción UART, OLED, envío WiFi y control del motor | Firmware de la boya |
 | `main.py` del dashboard | API de mediciones, órdenes del motor y vencimiento a 2 minutos | Backend en Render |
+| Tablas 3–6 | Calibración de pH, OD, turbidez y conductividad | Curvas para pasar a unidades físicas |
 | Figuras 1–6 | Montaje, energía, PCB y fabricación 3D | Evidencia física de banco |
-| Figuras 7–8 | Ensayo del electrodo en soluciones | Antecedente de calibración, sin valores |
+| Figuras 7–8 | Calibración del electrodo en soluciones buffer | Respaldo fotográfico de la Tabla 3 |
 | Figuras 9–10 | Recepción UART en la OLED | Comunicación sonda → boya |
 | Figuras 11–12 | Dashboard y control del motor | Comunicación boya → dashboard y control remoto |
 | Figuras 13–15 | Inmersión de la sonda y flotación de la boya | Ensayos preliminares en agua |
