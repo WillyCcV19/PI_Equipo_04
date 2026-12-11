@@ -108,7 +108,7 @@ En la prueba 1 la sonda entró al agua a las 17:52; en la prueba 2, a las 20:04.
 
 ## 4. Resultados de los ensayos
 
-Entre el 7 y el 10 de diciembre de 2026 el dashboard registró 509 lecturas, una cada 34 segundos en promedio, todas guardadas en Postgres y exportadas al archivo `fishmon365-mediciones.csv`. Todas las lecturas se registraron con la sonda en el nivel de superficie (0,30 m).
+Entre el 7 y el 10 de diciembre de 2026 el dashboard registró 509 lecturas, una cada 34 segundos en promedio, todas guardadas en Postgres y exportables a CSV desde el dashboard. Todas las lecturas se registraron con la sonda en el nivel de superficie (0,30 m).
 
 | Variable | P1 fuera del agua | P1 sumergida | P2 fuera del agua | P2 sumergida |
 |---|---|---|---|---|
@@ -203,6 +203,6 @@ También conviene guardar cada exportación del dashboard tal como sale, sin edi
 
 \[5\] Heltec Automation, “WiFi LoRa 32 (V4),” documentación técnica.
 
-\[6\] Equipo 04, “fishmon365-mediciones.csv” (exportación del dashboard, 7 al 10 de diciembre de 2026) y repositorio PI_Equipo_04.
+\[6\] Equipo 04, exportación de mediciones del dashboard de FishMon365, 7 al 10 de diciembre de 2026, y repositorio PI_Equipo_04.
 
 \[7\] Equipo 04, “TRL 4 – Integración y validación preliminar en laboratorio,” sección 5.1: calibración de sensores en banco, repositorio PI_Equipo_04, 2026.
